@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Logistics — Org Chart</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EEF0F3;
+    --grid:#E0E3E9;
+    --surface:#FFFFFF;
+    --ink:#1B2330;
+    --muted:#6A7281;
+    --faint:#9AA1AD;
+    --line:#C3C9D4;
+    --border:#E4E7EC;
+    --accent:#F2B705;
+    --accent-soft:#FBEFC9;
+    --accent-ink:#7A5B00;
+    --ok:#2E7D52;
+    --danger:#C0492F;
+    --shadow:0 1px 2px rgba(20,28,44,.05), 0 8px 22px rgba(20,28,44,.07);
+    --shadow-hover:0 2px 4px rgba(20,28,44,.08), 0 16px 34px rgba(20,28,44,.12);
+    --radius:14px;
+    --card-w:236px;
+    --conn:30px;
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    font-family:"Inter",system-ui,-apple-system,sans-serif;
+    color:var(--ink);
+    background:var(--bg);
+    -webkit-font-smoothing:antialiased;
+    display:flex;
+    flex-direction:column;
+    height:100vh;
+    overflow:hidden;
+  }
+
+  /* ---------- Top bar ---------- */
+  header{
+    flex:0 0 auto;
+    background:var(--surface);
+    border-bottom:1px solid var(--border);
+    padding:14px 22px;
+    display:flex;
+    align-items:center;
+    gap:22px;
+    flex-wrap:wrap;
+    z-index:20;
+  }
+  .brand{ display:flex; align-items:center; gap:12px; min-width:0; }
+  .brand .mark{
+    width:38px; height:38px; border-radius:10px;
+    background:var(--ink);
+    display:grid; place-items:center; flex:0 0 auto;
+  }
+  .brand .mark svg{ width:22px; height:22px; }
+  .brand h1{
+    font-family:"Space Grotesk",sans-serif;
+    font-size:18px; font-weight:600; letter-spacing:-.01em;
+    margin:0; line-height:1.1; white-space:nowrap;
+  }
+  .brand .eyebrow{
+    font-size:11px; letter-spacing:.13em; text-transform:uppercase;
+    color:var(--faint); font-weight:600; line-height:1.4;
+  }
+
+  .stats{ display:flex; gap:8px; }
+  .chip{
+    display:flex; align-items:baseline; gap:6px;
+    background:var(--bg); border:1px solid var(--border);
+    border-radius:999px; padding:6px 13px; white-space:nowrap;
+  }
+  .chip b{ font-family:"Space Grotesk",sans-serif; font-size:15px; font-weight:600; }
+  .chip span{ font-size:11.5px; color:var(--muted); letter-spacing:.02em; }
+  .chip.open b{ color:var(--accent-ink); }
+
+  .spacer{ flex:1 1 auto; }
+
+  .controls{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .search{
+    position:relative; display:flex; align-items:center;
+  }
+  .search svg{ position:absolute; left:11px; width:15px; height:15px; color:var(--faint); pointer-events:none; }
+  .search input{
+    font-family:inherit; font-size:13.5px; color:var(--ink);
+    border:1px solid var(--border); background:var(--bg);
+    border-radius:999px; padding:9px 14px 9px 33px; width:190px;
+    transition:border-color .15s, box-shadow .15s, background .15s;
+  }
+  .search input:focus{
+    outline:none; border-color:var(--accent); background:var(--surface);
+    box-shadow:0 0 0 3px var(--accent-soft);
+  }
+  .search input::placeholder{ color:var(--faint); }
+
+  .btn{
+    font-family:inherit; font-size:13px; font-weight:500; color:var(--ink);
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:9px; padding:8px 12px; cursor:pointer; line-height:1;
+    display:inline-flex; align-items:center; gap:6px;
+    transition:border-color .15s, background .15s, transform .05s;
+  }
+  .btn:hover{ border-color:var(--line); background:#FAFBFC; }
+  .btn:active{ transform:translateY(1px); }
+  .btn svg{ width:14px; height:14px; }
+
+  .zoomgroup{ display:flex; align-items:stretch; border:1px solid var(--border); border-radius:9px; overflow:hidden; background:var(--surface); }
+  .zoomgroup button{
+    border:0; background:transparent; cursor:pointer; padding:0 11px;
+    font-family:inherit; color:var(--ink); display:grid; place-items:center;
+    border-right:1px solid var(--border);
+  }
+  .zoomgroup button:last-child{ border-right:0; }
+  .zoomgroup button:hover{ background:#FAFBFC; }
+  .zoomgroup .level{
+    min-width:48px; text-align:center; font-size:12.5px; font-variant-numeric:tabular-nums;
+    color:var(--muted); display:grid; place-items:center; padding:0 4px;
+    border-right:1px solid var(--border);
+  }
+  .zoomgroup svg{ width:15px; height:15px; }
+
+  /* ---------- Sync status ---------- */
+  .sync{ display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--muted); white-space:nowrap; }
+  .dot{ width:8px; height:8px; border-radius:50%; background:var(--faint); flex:0 0 auto; }
+  .sync.live .dot{ background:var(--accent); box-shadow:0 0 0 0 var(--accent); }
+  .sync.syncing .dot{ background:var(--accent); }
+  .sync.error .dot{ background:var(--danger); }
+  .sync .label b{ color:var(--ink); font-weight:600; }
+  .sync .retry{ color:var(--accent-ink); cursor:pointer; text-decoration:underline; font-weight:500; }
+
+  /* ---------- Canvas ---------- */
+  .canvas{
+    flex:1 1 auto; overflow:auto; position:relative;
+    background-color:var(--bg);
+    background-image:radial-gradient(var(--grid) 1.2px, transparent 1.2px);
+    background-size:24px 24px;
+  }
+  .stage{ min-width:max-content; padding:54px 80px 90px; display:flex; justify-content:center; }
+
+  /* ---------- Tree ---------- */
+  .tree ul{ display:flex; justify-content:center; padding-top:var(--conn); position:relative; margin:0; }
+  .tree li{
+    list-style:none; position:relative; display:flex; flex-direction:column; align-items:center;
+    padding:var(--conn) 13px 0;
+  }
+  .tree li::before, .tree li::after{
+    content:''; position:absolute; top:0; width:50%; height:var(--conn);
+    border-top:2px solid var(--line);
+  }
+  .tree li::after{ left:50%; border-left:2px solid var(--line); }
+  .tree li::before{ right:50%; }
+  .tree li:only-child::before, .tree li:only-child::after{ display:none; }
+  .tree li:only-child{ padding-top:var(--conn); }
+  .tree li:first-child::before, .tree li:last-child::after{ border:0 none; }
+  .tree li:last-child::before{ border-right:2px solid var(--line); border-radius:0 7px 0 0; }
+  .tree li:first-child::after{ border-radius:7px 0 0 0; }
+  .tree ul ul::before{
+    content:''; position:absolute; top:0; left:50%; transform:translateX(-50%);
+    width:2px; height:var(--conn); background:var(--line);
+  }
+  .tree > ul{ padding-top:0; }
+  .tree > ul::before{ display:none; }
+
+  /* ---------- Card ---------- */
+  .node{ position:relative; }
+  .card{
+    position:relative; width:var(--card-w); background:var(--surface);
+    border:1px solid var(--border); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:16px 16px 14px;
+    transition:box-shadow .18s, transform .18s, border-color .18s;
+  }
+  .card:hover{ box-shadow:var(--shadow-hover); transform:translateY(-2px); border-color:var(--line); }
+
+  .card.root{ border-color:#DCC78A; }
+  .card.root::before{
+    content:''; position:absolute; inset:0 0 auto 0; height:4px;
+    background:linear-gradient(90deg,var(--accent),#F6C944);
+    border-radius:var(--radius) var(--radius) 0 0;
+  }
+
+  .card.vacant{ background:#F8F9FB; border-style:dashed; border-color:#CDD3DD; box-shadow:none; }
+  .card.vacant:hover{ box-shadow:var(--shadow); }
+
+  .card.dim{ opacity:.32; filter:saturate(.6); }
+  .card.hit{ border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft), var(--shadow); }
+
+  .top{ display:flex; gap:12px; align-items:center; }
+  .avatar{
+    width:42px; height:42px; border-radius:11px; flex:0 0 auto;
+    display:grid; place-items:center; color:#fff;
+    font-family:"Space Grotesk",sans-serif; font-weight:600; font-size:15px; letter-spacing:.01em;
+  }
+  .avatar.vac{ background:transparent; color:var(--faint); border:1.5px dashed #C2C8D2; }
+  .who{ min-width:0; flex:1; }
+  .name{
+    font-family:"Space Grotesk",sans-serif; font-weight:600; font-size:15.5px;
+    line-height:1.2; letter-spacing:-.01em; color:var(--ink);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .name.vac{ color:var(--faint); font-style:italic; font-weight:500; }
+  .title{
+    font-size:12px; line-height:1.3; color:var(--muted); margin-top:3px;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  .reports-up{
+    font-size:10.5px; letter-spacing:.04em; color:var(--faint);
+    text-transform:uppercase; font-weight:600; margin-bottom:8px;
+    display:flex; align-items:center; gap:5px; justify-content:center;
+  }
+  .reports-up svg{ width:11px; height:11px; }
+
+  .contacts{ display:flex; gap:8px; margin-top:13px; }
+  .contact{
+    flex:1 1 0; min-width:0; display:flex; align-items:center; gap:7px;
+    border:1px solid var(--border); border-radius:9px; padding:7px 9px;
+    font-size:11.5px; color:var(--ink); text-decoration:none; background:var(--surface);
+    transition:background .14s, border-color .14s, color .14s;
+  }
+  .contact svg{ width:13px; height:13px; flex:0 0 auto; color:var(--muted); transition:color .14s; }
+  .contact .val{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums; }
+  a.contact:hover{ border-color:var(--ink); background:var(--ink); color:#fff; }
+  a.contact:hover svg{ color:var(--accent); }
+  a.contact:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .contact.empty{ color:var(--faint); border-style:dashed; cursor:default; }
+  .contact.empty svg{ color:var(--faint); }
+
+  .foot{ display:flex; align-items:center; justify-content:space-between; margin-top:13px; }
+  .tenure{
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:11.5px; color:var(--muted); font-weight:500;
+  }
+  .tenure svg{ width:12px; height:12px; color:var(--faint); }
+  .tenure b{ color:var(--ink); font-weight:600; font-variant-numeric:tabular-nums; }
+  .tenure.future b{ color:var(--accent-ink); }
+  .pill-open{
+    font-size:10px; font-weight:600; letter-spacing:.05em; text-transform:uppercase;
+    color:var(--accent-ink); background:var(--accent-soft);
+    border-radius:999px; padding:4px 9px;
+  }
+
+  /* branch toggle */
+  .toggle{
+    position:absolute; bottom:-14px; left:50%; transform:translateX(-50%);
+    width:26px; height:26px; border-radius:50%; z-index:3;
+    background:var(--surface); border:2px solid var(--line); color:var(--ink);
+    display:grid; place-items:center; cursor:pointer; padding:0;
+    box-shadow:0 1px 3px rgba(20,28,44,.12); transition:border-color .15s, color .15s, transform .05s;
+  }
+  .toggle:hover{ border-color:var(--accent); color:var(--accent-ink); }
+  .toggle:active{ transform:translateX(-50%) scale(.92); }
+  .toggle svg{ width:13px; height:13px; }
+  .toggle .cnt{
+    position:absolute; top:-8px; right:-9px; min-width:16px; height:16px; padding:0 4px;
+    background:var(--ink); color:#fff; border-radius:999px;
+    font-size:10px; font-weight:600; display:grid; place-items:center;
+    font-family:"Inter"; line-height:1;
+  }
+
+  /* entrance */
+  @media (prefers-reduced-motion:no-preference){
+    .node{ animation:rise .4s cubic-bezier(.2,.7,.3,1) both; }
+    @keyframes rise{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
+    .sync.live .dot{ animation:pulse 2.2s ease-out infinite; }
+    @keyframes pulse{ 0%{ box-shadow:0 0 0 0 rgba(242,183,5,.5);} 70%{ box-shadow:0 0 0 7px rgba(242,183,5,0);} 100%{ box-shadow:0 0 0 0 rgba(242,183,5,0);} }
+  }
+
+  .empty-state{ margin:auto; text-align:center; color:var(--muted); padding:60px; }
+  .empty-state h2{ font-family:"Space Grotesk"; color:var(--ink); margin:0 0 6px; }
+
+  @media (max-width:720px){
+    header{ gap:14px; padding:12px 16px; }
+    .search input{ width:140px; }
+    .stage{ padding:36px 28px 80px; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#F2B705" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2" width="6" height="5" rx="1.2"/>
+          <rect x="3" y="15" width="6" height="5" rx="1.2"/>
+          <rect x="15" y="15" width="6" height="5" rx="1.2"/>
+          <path d="M12 7v4M6 15v-2h12v2"/>
+        </svg>
+      </div>
+      <div>
+        <div class="eyebrow">noon · Logistics</div>
+        <h1>Org Chart</h1>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="chip"><b id="stat-total">—</b><span>roles</span></div>
+      <div class="chip"><b id="stat-filled">—</b><span>filled</span></div>
+      <div class="chip open"><b id="stat-open">—</b><span>open</span></div>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="controls">
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="search" type="search" placeholder="Find a person or title" autocomplete="off" aria-label="Search the org chart" />
+      </label>
+      <button class="btn" id="expand-all" title="Show every level">Expand all</button>
+      <button class="btn" id="collapse-all" title="Collapse to managers">Collapse all</button>
+      <div class="zoomgroup" role="group" aria-label="Zoom">
+        <button id="zoom-out" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+        <span class="level" id="zoom-level">100%</span>
+        <button id="zoom-in" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button id="zoom-reset" aria-label="Reset zoom" title="Reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+      </div>
+      <div class="sync" id="sync"><span class="dot"></span><span class="label" id="sync-label">Loading…</span></div>
+    </div>
+  </header>
+
+  <main class="canvas" id="canvas">
+    <div class="stage" id="stage">
+      <div class="tree" id="tree"></div>
+    </div>
+  </main>
+
+<script>
+/* ============================================================
+   CONFIG
+   ============================================================ */
+const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSBFFh1CyaMUNaqc47X18ieDuJIWStSRRufJlMB6IFUGgeIPS23lMtvgp6KtV9xa0BpadvjY76BjjFZ/pub?output=csv";
+const REFRESH_MS = 60000;          // poll the sheet every 60s
+
+/* Embedded snapshot — renders instantly and is the fallback if a live
+   fetch is blocked (e.g. inside a sandboxed preview). Replaced by live
+   data the moment a fetch succeeds. */
+const SNAPSHOT_CSV = `Name,Mail,Mobile number,Title,Reports to,Joining date
+Mina Raafat,meldiek@noon.com,201224132202,AVP Logistics,Gian Luca,6/16/2026
+Mahmoud Karam,mkaram@noon.com,201116160495,Logistics Supply & Vendor Manager,Mina Raafat,6/1/2026
+Marwan Habiba,,,Logistics Operations Manager,Mina Raafat,6/30/2026
+Moemen Magdy,,,Logistics Operations Manager,Mina Raafat,
+Fady Ashraf,,,Team Leader - Logistics Training,Mahmoud Karam,6/9/2026
+Mohamed Abdelmoety,,,"Logistics Onboarding, Senior Team Leader",Mahmoud Karam,6/9/2026
+To be filled,,,Supervisor - Vendor Managemenr,Mahmoud Karam,
+Assem Abdelwahid,,,Senior Team Leader - Logistics Operation,Moemen Magdy,6/2/2026
+Mina Isaac Fouad,mifouad@noon.com,,Logistics Senior Supervisor,Marwan Habiba,6/9/2026
+Ashraf Ahmed,,,Logistics Supervisor,Marwan Habiba,6/2/2026
+Muhammad Maher,,,Logistics Supervisor,Moemen Magdy,6/16/2026
+To be filled,,,Logistics Supervisor,Marwan Habiba,
+To be filled,,,Logistics Inventory Team leader,Mahmoud Karam,
+Maged Mohamed,,,Senior Team Leader,Moemen Magdy,
+Ahmed Ragheb ,,,Team Leader,Marwan Habiba,6/2/2026
+To be filled,,,Team Leader,Marwan Habiba,
+To be filled,,,Team Leader,Moemen Magdy,
+To be filled,,,Team Leader,Moemen Magdy,`;
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let DATA = [];                     // flat list of people {id,name,...,children,parent}
+let ROOTS = [];
+let collapsed = new Set();         // keys of collapsed managers
+let query = "";
+let zoom = 1;
+let lastSync = null;
+
+/* ============================================================
+   CSV PARSING  (quote-aware)
+   ============================================================ */
+function parseCSV(text){
+  const rows=[]; let row=[], field="", q=false, i=0;
+  while(i<text.length){
+    const c=text[i];
+    if(q){
+      if(c==='"'){ if(text[i+1]==='"'){ field+='"'; i+=2; continue; } q=false; i++; continue; }
+      field+=c; i++; continue;
+    }
+    if(c==='"'){ q=true; i++; continue; }
+    if(c===','){ row.push(field); field=""; i++; continue; }
+    if(c==='\r'){ i++; continue; }
+    if(c==='\n'){ row.push(field); rows.push(row); row=[]; field=""; i++; continue; }
+    field+=c; i++;
+  }
+  if(field.length || row.length){ row.push(field); rows.push(row); }
+  return rows;
+}
+
+function colIndex(headers, ...needles){
+  const h = headers.map(s => s.toLowerCase().trim());
+  // exact match first, then "includes"
+  for(const n of needles){ const i=h.indexOf(n); if(i>=0) return i; }
+  for(const n of needles){ const i=h.findIndex(x=>x.includes(n)); if(i>=0) return i; }
+  return -1;
+}
+
+function buildFromCSV(text){
+  const rows = parseCSV(text).filter(r => r.some(c => (c||"").trim() !== ""));
+  if(!rows.length) return [];
+  const head = rows[0];
+  const ci = {
+    name:    colIndex(head, "name"),
+    mail:    colIndex(head, "mail", "email"),
+    mobile:  colIndex(head, "mobile number", "mobile", "phone"),
+    title:   colIndex(head, "title", "position", "role"),
+    reports: colIndex(head, "reports to", "reports", "manager"),
+    join:    colIndex(head, "joining date", "join", "start date"),
+  };
+  const get = (r,i)=> (i>=0 && r[i]!=null) ? String(r[i]).trim() : "";
+  const people = rows.slice(1).map((r,idx)=>({
+    id:      idx,
+    name:    get(r,ci.name),
+    mail:    get(r,ci.mail),
+    mobile:  get(r,ci.mobile),
+    title:   get(r,ci.title),
+    reports: get(r,ci.reports),
+    join:    get(r,ci.join),
+  })).filter(p => p.name || p.title);
+  return people;
+}
+
+/* ============================================================
+   TREE
+   ============================================================ */
+function isVacant(p){ return p.name.toLowerCase() === "to be filled" || p.name === ""; }
+function keyOf(p){ return (p.name+"|"+p.title+"|"+p.reports).toLowerCase(); }
+
+function buildTree(people){
+  const byName = {};
+  people.forEach(p => { if(!isVacant(p)) byName[p.name.toLowerCase()] = p; });
+  people.forEach(p => { p.children=[]; p.parent=null; });
+  const roots=[];
+  people.forEach(p=>{
+    const mgr = p.reports ? byName[p.reports.toLowerCase()] : null;
+    if(mgr && mgr!==p){ mgr.children.push(p); p.parent=mgr; }
+    else roots.push(p);
+  });
+  return roots;
+}
+
+function descendants(p){
+  let n=0;
+  for(const c of p.children){ n += 1 + descendants(c); }
+  return n;
+}
+
+/* ============================================================
+   TENURE
+   ============================================================ */
+function parseDate(s){
+  if(!s) return null;
+  s=s.trim();
+  let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);   // M/D/YYYY
+  if(m) return new Date(+m[3], +m[1]-1, +m[2]);
+  m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);           // YYYY-MM-DD
+  if(m) return new Date(+m[1], +m[2]-1, +m[3]);
+  const d = new Date(s);
+  return isNaN(d) ? null : d;
+}
+function fmtShort(d){ return d.toLocaleDateString(undefined,{month:"short",day:"numeric"}); }
+function fmtLong(d){ return d.toLocaleDateString(undefined,{year:"numeric",month:"long",day:"numeric"}); }
+
+function tenure(joinStr){
+  const d = parseDate(joinStr);
+  if(!d) return { text:"Not set", title:"Joining date not recorded", cls:"none" };
+  const now=new Date();
+  const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  if(d>today) return { text:"Starts "+fmtShort(d), title:"Joins "+fmtLong(d), cls:"future" };
+
+  let y=today.getFullYear()-d.getFullYear();
+  let mo=today.getMonth()-d.getMonth();
+  let day=today.getDate()-d.getDate();
+  if(day<0){ mo--; day += new Date(today.getFullYear(),today.getMonth(),0).getDate(); }
+  if(mo<0){ y--; mo+=12; }
+
+  const parts=[];
+  if(y>0){ parts.push(y+(y===1?" yr":" yrs")); if(mo>0) parts.push(mo+(mo===1?" mo":" mos")); }
+  else if(mo>0){ parts.push(mo+(mo===1?" mo":" mos")); if(day>0) parts.push(day+(day===1?" day":" days")); }
+  else { parts.push(day===0 ? "Joined today" : day+(day===1?" day":" days")); }
+
+  return { text:parts.join(" "), title:"Joined "+fmtLong(d), cls:"ok" };
+}
+
+/* ============================================================
+   RENDER HELPERS
+   ============================================================ */
+function esc(s){ return (s||"").replace(/[&<>"']/g, c=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+
+const AV_COLORS=["#3E5C76","#5B7B7A","#7A5C7E","#6E7C4E","#9A6A4F","#4E5D8C","#7C6A3C","#566273"];
+function hash(s){ let h=0; for(let i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))>>>0; } return h; }
+function initials(name){
+  const w=name.trim().split(/\s+/).filter(Boolean);
+  if(!w.length) return "?";
+  return ((w[0][0]||"")+(w.length>1?w[w.length-1][0]:"")).toUpperCase();
+}
+function phone(raw){
+  const d=(raw||"").replace(/[^\d]/g,"");
+  if(!d) return null;
+  let disp = "+"+d;
+  if(d.length===12 && d.startsWith("20")) disp=`+20 ${d.slice(2,5)} ${d.slice(5,8)} ${d.slice(8)}`;
+  return { tel:"+"+d, disp };
+}
+
+const ICON = {
+  mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>',
+  phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h3l1.5 5L7 9.5a13 13 0 0 0 7.5 7.5L16 15l5 1.5V20a2 2 0 0 1-2.2 2A17 17 0 0 1 3 6.2 2 2 0 0 1 5 3Z"/></svg>',
+  up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 6-6 6 6"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  minus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 12h12"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>',
+};
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function ancestorsOf(p){ const a=new Set(); let c=p.parent; while(c){ a.add(c.id); c=c.parent; } return a; }
+
+function computeSearch(){
+  if(!query) return { active:false };
+  const hits=new Set(), keep=new Set();
+  DATA.forEach(p=>{
+    if((p.name+" "+p.title).toLowerCase().includes(query)){
+      hits.add(p.id); keep.add(p.id);
+      ancestorsOf(p).forEach(id=>keep.add(id));
+    }
+  });
+  return { active:true, hits, keep };
+}
+
+function cardHTML(p, s){
+  const vac=isVacant(p);
+  const av = vac
+    ? `<div class="avatar vac">+</div>`
+    : `<div class="avatar" style="background:${AV_COLORS[hash(p.name)%AV_COLORS.length]}">${esc(initials(p.name))}</div>`;
+
+  const ten = tenure(p.join);
+
+  // contacts
+  const mailC = p.mail
+    ? `<a class="contact" href="mailto:${esc(p.mail)}" title="Email ${esc(p.mail)}">${ICON.mail}<span class="val">${esc(p.mail)}</span></a>`
+    : `<span class="contact empty" title="No email on file">${ICON.mail}<span class="val">No email</span></span>`;
+  const ph = phone(p.mobile);
+  const phoneC = ph
+    ? `<a class="contact" href="tel:${esc(ph.tel)}" title="Call ${esc(ph.disp)}">${ICON.phone}<span class="val">${esc(ph.disp)}</span></a>`
+    : `<span class="contact empty" title="No mobile on file">${ICON.phone}<span class="val">No mobile</span></span>`;
+
+  const footer = vac
+    ? `<div class="foot"><span class="pill-open">Open role</span></div>`
+    : `<div class="foot"><span class="tenure ${ten.cls}" title="${esc(ten.title)}">${ICON.clock}<b>${esc(ten.text)}</b></span></div>`;
+
+  const isRoot = !p.parent;
+  const upLabel = isRoot && p.reports
+    ? `<div class="reports-up">${ICON.up}<span>Reports to ${esc(p.reports)}</span></div>` : "";
+
+  let cls="card";
+  if(isRoot) cls+=" root";
+  if(vac) cls+=" vacant";
+  if(s.active){
+    if(s.hits.has(p.id)) cls+=" hit";
+    else if(!s.keep.has(p.id)) cls+=" dim";
+  }
+
+  // branch toggle
+  let toggle="";
+  if(p.children.length){
+    const isCol = !s.active && collapsed.has(keyOf(p));
+    toggle = `<button class="toggle" data-toggle="${esc(keyOf(p))}" aria-label="${isCol?'Expand':'Collapse'} ${esc(p.name)}'s team">`
+           + (isCol ? ICON.plus + `<span class="cnt">${p.children.length}</span>` : ICON.minus)
+           + `</button>`;
+  }
+
+  return `<div class="node"><div class="${cls}">${upLabel}
+      <div class="top">${av}<div class="who">
+        <div class="name${vac?' vac':''}" title="${esc(p.name)}">${esc(p.name)}</div>
+        <div class="title" title="${esc(p.title)}">${esc(p.title)}</div>
+      </div></div>
+      <div class="contacts">${mailC}${phoneC}</div>
+      ${footer}
+      ${toggle}
+    </div></div>`;
+}
+
+function renderNode(p, s){
+  const showKids = p.children.length && (s.active || !collapsed.has(keyOf(p)));
+  let html = `<li>${cardHTML(p,s)}`;
+  if(showKids){
+    html += `<ul>${p.children.map(c=>renderNode(c,s)).join("")}</ul>`;
+  }
+  html += `</li>`;
+  return html;
+}
+
+function render(){
+  const tree=document.getElementById("tree");
+  const s=computeSearch();
+  if(!ROOTS.length){
+    tree.innerHTML=`<div class="empty-state"><h2>No people yet</h2><p>The connected sheet returned no rows. Add people to the Org Chart tab and it will appear here.</p></div>`;
+  } else {
+    tree.innerHTML = `<ul>${ROOTS.map(r=>renderNode(r,s)).join("")}</ul>`;
+  }
+  // stats
+  const total=DATA.length, open=DATA.filter(isVacant).length;
+  document.getElementById("stat-total").textContent=total;
+  document.getElementById("stat-filled").textContent=total-open;
+  document.getElementById("stat-open").textContent=open;
+  applyZoom();
+}
+
+/* ============================================================
+   DATA REFRESH
+   ============================================================ */
+function ingest(people){
+  DATA=people;
+  ROOTS=buildTree(people);
+}
+
+function loadSnapshot(){
+  ingest(buildFromCSV(SNAPSHOT_CSV));
+  render();
+  centerOnce();
+}
+
+function setSync(state, detail){
+  const el=document.getElementById("sync");
+  const label=document.getElementById("sync-label");
+  el.className="sync "+state;
+  if(state==="live"){
+    const t = lastSync ? lastSync.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit",second:"2-digit"}) : "";
+    label.innerHTML=`<b>Live</b> · synced ${t}`;
+  } else if(state==="syncing"){
+    label.textContent="Syncing…";
+  } else if(state==="error"){
+    label.innerHTML=`Showing last sync · <span class="retry" id="retry">retry</span>`;
+    const r=document.getElementById("retry"); if(r) r.onclick=()=>sync(true);
+  }
+}
+
+async function sync(manual){
+  setSync("syncing");
+  try{
+    const url = SHEET_CSV_URL + (SHEET_CSV_URL.includes("?")?"&":"?") + "_cb=" + Date.now();
+    const res = await fetch(url, { cache:"no-store" });
+    if(!res.ok) throw new Error("HTTP "+res.status);
+    const text = await res.text();
+    const people = buildFromCSV(text);
+    if(!people.length) throw new Error("empty");
+    ingest(people);
+    lastSync=new Date();
+    render();
+    setSync("live");
+  }catch(e){
+    setSync("error", e.message);
+  }
+}
+
+/* ============================================================
+   ZOOM + CENTER
+   ============================================================ */
+function applyZoom(){
+  document.getElementById("stage").style.zoom = zoom;
+  document.getElementById("zoom-level").textContent = Math.round(zoom*100)+"%";
+}
+function setZoom(z){ zoom=Math.min(1.4, Math.max(.45, +z.toFixed(2))); applyZoom(); }
+
+let centered=false;
+function centerOnce(){
+  if(centered) return; centered=true;
+  requestAnimationFrame(()=>{
+    const c=document.getElementById("canvas"), st=document.getElementById("stage");
+    c.scrollLeft = Math.max(0, (st.scrollWidth - c.clientWidth)/2);
+  });
+}
+
+/* ============================================================
+   EVENTS
+   ============================================================ */
+document.getElementById("tree").addEventListener("click", e=>{
+  const t=e.target.closest("[data-toggle]");
+  if(!t) return;
+  const k=t.getAttribute("data-toggle");
+  if(collapsed.has(k)) collapsed.delete(k); else collapsed.add(k);
+  render();
+});
+document.getElementById("search").addEventListener("input", e=>{
+  query=e.target.value.trim().toLowerCase(); render();
+});
+document.getElementById("expand-all").onclick=()=>{ collapsed.clear(); render(); };
+document.getElementById("collapse-all").onclick=()=>{
+  collapsed.clear();
+  DATA.forEach(p=>{ if(p.children.length && p.parent) collapsed.add(keyOf(p)); });
+  render();
+};
+document.getElementById("zoom-in").onclick=()=>setZoom(zoom+.1);
+document.getElementById("zoom-out").onclick=()=>setZoom(zoom-.1);
+document.getElementById("zoom-reset").onclick=()=>setZoom(1);
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+loadSnapshot();          // instant render
+sync(true);              // try live data
+setInterval(sync, REFRESH_MS);
+</script>
+</body>
+</html>
